@@ -1,0 +1,243 @@
+/* Graphic administrative order cards */
+.admin-order-list .admin-order-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 170px 170px;
+  align-items: center;
+  gap: 18px;
+  min-height: 118px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid #303030;
+  border-radius: 7px;
+  background:
+    linear-gradient(145deg, rgb(239 21 21 / 4%), transparent 28%),
+    #111;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
+  transition: 180ms ease;
+}
+
+.admin-order-list .admin-order-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: #ef1515;
+}
+
+.admin-order-list .admin-order-card:hover {
+  border-color: #464646;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgb(0 0 0 / 28%);
+}
+
+.admin-order-main {
+  min-width: 0;
+  display: grid;
+  gap: 13px;
+}
+
+.admin-order-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-order-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(239 21 21 / 45%);
+  border-radius: 50%;
+  background: rgb(239 21 21 / 8%);
+  color: #ef1515;
+  font-family: 'Oswald', Impact, sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.admin-order-title > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.admin-order-title strong {
+  color: #fff;
+  font-family: 'Oswald', Impact, sans-serif;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+
+.admin-order-title span:last-child {
+  overflow: hidden;
+  color: #888;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-order-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr auto 1fr auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-order-progress span {
+  color: #666;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.admin-order-progress span.active {
+  color: #d8d8d8;
+}
+
+.admin-order-progress i {
+  height: 2px;
+  background: #303030;
+}
+
+.admin-order-progress span.active + i {
+  background: #ef1515;
+}
+
+.admin-order-progress i:has(+ span.active) {
+  background: #ef1515;
+}
+
+.admin-order-total {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-left: 1px solid #292929;
+  border-right: 1px solid #292929;
+}
+
+.admin-order-total small {
+  color: #777;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.admin-order-total b {
+  color: #ef1515;
+  font-family: 'Oswald', Impact, sans-serif;
+  font-size: 18px;
+}
+
+.admin-payment-badge {
+  width: max-content;
+  padding: 5px 7px;
+  border: 1px solid #3a3a3a;
+  border-radius: 20px;
+  background: #171717;
+  color: #aaa;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.admin-order-card.payment-aprobada .admin-payment-badge {
+  border-color: rgb(77 184 107 / 55%);
+  background: rgb(77 184 107 / 8%);
+  color: #84cf96;
+}
+
+.admin-order-card.payment-rechazada .admin-payment-badge,
+.admin-order-card.status-cancelado::before {
+  border-color: rgb(239 21 21 / 55%);
+  background: rgb(239 21 21 / 8%);
+  color: #ff7777;
+}
+
+.admin-order-card.status-entregado::before { background: #4db86b; }
+.admin-order-card.status-procesando::before,
+.admin-order-card.status-enviado::before { background: #ef9a28; }
+
+.admin-order-actions {
+  display: grid;
+  gap: 7px;
+}
+
+.admin-order-actions label {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-order-actions label > span {
+  color: #777;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.admin-order-actions select {
+  width: 100%;
+  height: 36px;
+  border: 1px solid #343434;
+  border-radius: 4px;
+  background: #090909;
+  color: #fff;
+  padding: 0 8px;
+  font-size: 10px;
+}
+
+.admin-order-actions .admin-delete-order-button {
+  width: 100%;
+  height: 36px;
+  border: 1px solid rgb(239 21 21 / 55%);
+  border-radius: 4px;
+  background: rgb(239 21 21 / 8%);
+  color: #ff7777;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: 180ms ease;
+}
+
+.admin-order-actions .admin-delete-order-button:hover {
+  border-color: #ef1515;
+  background: #ef1515;
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .admin-order-list .admin-order-card {
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
+
+  .admin-order-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 150px;
+    align-items: end;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-order-list .admin-order-card {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-order-total {
+    border: 0;
+    border-top: 1px solid #292929;
+    border-bottom: 1px solid #292929;
+  }
+
+  .admin-order-actions {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .admin-order-progress span {
+    font-size: 7px;
+  }
+}

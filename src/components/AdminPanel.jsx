@@ -449,10 +449,21 @@ export default function AdminPanel({ token, onLogout }) {
               <label className="admin-order-search"><span>Buscar pedido o cliente</span><input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Número, nombre o correo" /></label>
               <div className="admin-order-list">
                 {orders.filter((order) => `${order.numero} ${order.cliente} ${order.email}`.toLowerCase().includes(orderSearch.toLowerCase())).map((order) => (
-                  <article key={order.id}>
-                    <div><strong>{order.numero}</strong><span>{order.cliente} · {order.email}</span></div>
-                    <b>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(order.total)}</b>
-                    <div><small>Pago: {order.estado_pago}</small><select value={order.estado} onChange={(event) => updateOrderStatus(order.id, event.target.value)}><option>Pendiente</option><option>Pagado</option><option>Procesando</option><option>Enviado</option><option>Entregado</option><option>Cancelado</option></select><button className="admin-delete-order-button" type="button" onClick={() => deleteOrder(order)}>Eliminar pedido</button></div>
+                  <article key={order.id} className={`admin-order-card payment-${order.estado_pago?.toLowerCase() || 'pendiente'} status-${order.estado?.toLowerCase() || 'pendiente'}`}>
+                    <div className="admin-order-main">
+                      <div className="admin-order-title"><span className="admin-order-icon">PED</span><div><strong>{order.numero}</strong><span>{order.cliente} · {order.email}</span></div></div>
+                      <div className="admin-order-progress" aria-label={`Estado del pedido: ${order.estado}`}>
+                        <span className={['Pagado','Procesando','Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Confirmado</span>
+                        <i />
+                        <span className={['Procesando','Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Procesando</span>
+                        <i />
+                        <span className={['Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Enviado</span>
+                        <i />
+                        <span className={order.estado === 'Entregado' ? 'active' : ''}>Entregado</span>
+                      </div>
+                    </div>
+                    <div className="admin-order-total"><small>Total del pedido</small><b>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(order.total)}</b><span className="admin-payment-badge">Pago: {order.estado_pago}</span></div>
+                    <div className="admin-order-actions"><label><span>Estado comercial</span><select value={order.estado} onChange={(event) => updateOrderStatus(order.id, event.target.value)}><option>Pendiente</option><option>Pagado</option><option>Procesando</option><option>Enviado</option><option>Entregado</option><option>Cancelado</option></select></label><button className="admin-delete-order-button" type="button" onClick={() => deleteOrder(order)}>Eliminar pedido</button></div>
                   </article>
                 ))}
                 {orders.length === 0 && <p>No hay pedidos registrados.</p>}
