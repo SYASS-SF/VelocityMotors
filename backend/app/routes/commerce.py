@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Producto, Servicio, Pedido, DetallePedido, Pago
-from ..security import get_current_admin, get_current_user
+from ..security import get_current_admin, get_current_user, get_optional_current_user
 
 router = APIRouter(tags=["comercio"])
 
@@ -101,11 +101,11 @@ def listar_servicios(db: Session = Depends(get_db)):
 
 
 @router.post("/pedidos")
-def crear_pedido(datos: PedidoEntrada, db: Session = Depends(get_db)):
+def crear_pedido(datos: PedidoEntrada, db: Session = Depends(get_db), usuario_id: int | None = Depends(get_optional_current_user)):
     subtotal = sum(item.precio * item.cantidad for item in datos.items)
     costos = 0 if subtotal >= 3000000 else 85000
     total = subtotal + costos
-    pedido = Pedido(numero=f"VM-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}", nombre_cliente=datos.nombre, email=datos.email, telefono=datos.telefono, direccion=datos.direccion, ciudad=datos.ciudad, departamento=datos.departamento, subtotal=subtotal, costos_adicionales=costos, total=total)
+    pedido = Pedido(numero=f"VM-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}", nombre_cliente=datos.nombre, email=datos.email, telefono=datos.telefono, direccion=datos.direccion, ciudad=datos.ciudad, departamento=datos.departamento, subtotal=subtotal, costos_adicionales=costos, total=total, usuario_id=usuario_id)
     db.add(pedido); db.flush()
     for item in datos.items:
         if item.producto_id:
@@ -159,7 +159,19 @@ def actualizar_estado_pago(referencia: str, estado: str = Query(pattern="^(Pendi
 @router.get("/pedidos")
 def mis_pedidos(usuario_id: int = Depends(get_current_user), db: Session = Depends(get_db)):
     pedidos = db.scalars(select(Pedido).where(Pedido.usuario_id == usuario_id).order_by(Pedido.creado_en.desc())).all()
-    return [{"id": x.id, "numero": x.numero, "total": _decimal(x.total), "estado": x.estado, "estado_pago": x.estado_pago, "creado_en": x.creado_en.isoformat()} for x in pedidos]
+    result = []
+    for pedido in pedidos:
+        detalles = db.scalars(select(DetallePedido).where(DetallePedido.pedido_id == pedido.id)).all()
+        result.append({
+            "id": pedido.id,
+            "numero": pedido.numero,
+            "total": _decimal(pedido.total),
+            "estado": pedido.estado,
+            "estado_pago": pedido.estado_pago,
+            "creado_en": pedido.creado_en.isoformat(),
+            "items": [{"nombre": item.nombre, "precio": _decimal(item.precio), "cantidad": item.cantidad} for item in detalles],
+        })
+    return result
 
 
 @router.get("/admin/pedidos", dependencies=[Depends(get_current_admin)])

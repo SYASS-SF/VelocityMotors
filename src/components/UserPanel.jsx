@@ -225,10 +225,31 @@ export default function UserPanel({ user, token, onLogout, onUpdate }) {
             ) : (
               <div className="order-history">
                 {orders.map((order) => (
-                  <article key={order.id}>
-                    <strong>{order.numero}</strong>
-                    <span>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(order.total)}</span>
-                    <small>{order.estado} · Pago: {order.estado_pago}</small>
+                  <article className={`account-order-card payment-${order.estado_pago?.toLowerCase() || 'pendiente'} status-${order.estado?.toLowerCase() || 'pendiente'}`} key={order.id}>
+                    <header>
+                      <div><span className="account-order-icon">PED</span><div><strong>{order.numero}</strong><small>{order.creado_en ? new Date(order.creado_en).toLocaleDateString('es-CO') : 'Fecha no disponible'}</small></div></div>
+                      <b>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(order.total)}</b>
+                    </header>
+                    <div className="account-order-badges">
+                      <span className="account-payment-badge">Pago: {order.estado_pago}</span>
+                      <span className="account-status-badge">Pedido: {order.estado}</span>
+                    </div>
+                    <div className="account-order-progress" aria-label={`Estado del pedido: ${order.estado}`}>
+                      <span className={['Pagado','Procesando','Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Confirmado</span>
+                      <i />
+                      <span className={['Procesando','Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Procesando</span>
+                      <i />
+                      <span className={['Enviado','Entregado'].includes(order.estado) ? 'active' : ''}>Enviado</span>
+                      <i />
+                      <span className={order.estado === 'Entregado' ? 'active' : ''}>Entregado</span>
+                    </div>
+                    {order.items?.length > 0 && (
+                      <div className="account-order-items">
+                        {order.items.map((item, index) => (
+                          <div key={`${order.id}-${index}`}><span>{item.nombre}</span><small>{item.cantidad} × {new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(item.precio)}</small></div>
+                        ))}
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>

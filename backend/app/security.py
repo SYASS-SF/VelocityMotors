@@ -130,3 +130,26 @@ def get_current_user(
         return int(payload["sub"])
     except (KeyError, TypeError, ValueError) as error:
         raise HTTPException(status_code=401, detail="La sesión no contiene un usuario válido.") from error
+
+
+def get_optional_current_user(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> int | None:
+    if credentials is None:
+        return None
+
+    try:
+        payload = jwt.decode(credentials.credentials, _secret_key(), algorithms=["HS256"])
+    except InvalidTokenError:
+        return None
+
+    if payload.get("role") != "user":
+        return None
+
+    try:
+        return int(payload["sub"])
+    except (KeyError, TypeError, ValueError):
+        return None
