@@ -12,8 +12,20 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        sync: false
       - key: CORS_ORIGINS
         value: https://mini-proyecto-react-web.onrender.com
+      - key: WOMPI_SANDBOX_URL
+        value: https://checkout.wompi.co/p/
+      - key: WOMPI_PUBLIC_KEY
+        sync: false
+      - key: WOMPI_PRIVATE_KEY
+        sync: false
 
   - type: web
     name: mini-proyecto-react-web

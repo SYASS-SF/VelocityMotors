@@ -2,10 +2,13 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from . import models
 from .database import Base, engine
+from .routes.admin import router as admin_router
 from .routes.usuarios import router as usuarios_router
+from .routes.commerce import router as commerce_router
 
 app = FastAPI(title="API de registro", version="1.0.0")
 
@@ -23,15 +26,29 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(usuarios_router)
+app.include_router(admin_router)
+app.include_router(commerce_router)
 
 
 @app.on_event("startup")
 def crear_tablas():
     Base.metadata.create_all(bind=engine)
+
+    migrations = (
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS apellido VARCHAR(40)",
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS tipo_documento VARCHAR(10)",
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS documento VARCHAR(15)",
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS direccion VARCHAR(120)",
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS telefono VARCHAR(15)",
+        "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS acepta_datos BOOLEAN NOT NULL DEFAULT FALSE",
+    )
+    with engine.begin() as connection:
+        for statement in migrations:
+            connection.execute(text(statement))
 
 
 @app.get("/")

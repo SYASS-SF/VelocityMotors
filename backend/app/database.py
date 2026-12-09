@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-load_dotenv()
+load_dotenv(override=True)
 
 database_url_value = os.getenv("DATABASE_URL")
 if not database_url_value:

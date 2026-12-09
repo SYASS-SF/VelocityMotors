@@ -1,0 +1,471 @@
+import { useEffect, useState } from 'react';
+
+const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+
+async function readResponse(response) {
+  const result = response.status === 204 ? null : await response.json();
+  if (!response.ok) {
+    const detail = typeof result?.detail === 'string'
+      ? result.detail
+      : 'No se pudo completar la solicitud.';
+    throw new Error(detail);
+  }
+  return result;
+}
+
+function getInitials(name) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'U';
+}
+
+function getDashboardData(users) {
+  const domains = {};
+
+  users.forEach((user) => {
+    const domain = user.email.split('@')[1] || 'Sin dominio';
+    domains[domain] = (domains[domain] || 0) + 1;
+  });
+
+  const domainRows = Object.entries(domains)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 5);
+
+  const largestCount = domainRows[0]?.[1] || 1;
+  const lastId = users.reduce((max, user) => Math.max(max, user.id), 0);
+
+  return { domainRows, largestCount, lastId };
+}
+
+function validateEditingUser(user) {
+  const errors = {};
+  const name = user.nombre.trim();
+
+  if (name.length < 10) {
+    errors.nombre = 'Escribe al menos 10 caracteres.';
+  } else if (name.length > 25) {
+    errors.nombre = 'El máximo permitido es 25 caracteres.';
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim())) {
+    errors.email = 'Escribe un correo electrónico válido.';
+  } else if (user.email.trim().length > 254) {
+    errors.email = 'El correo supera el límite permitido.';
+  }
+
+  if (user.password && (user.password.length < 8 || new TextEncoder().encode(user.password).length > 72)) {
+    errors.password = user.password.length < 8
+      ? 'Usa al menos 8 caracteres.'
+      : 'La contraseña supera el límite permitido.';
+  }
+
+  return errors;
+}
+
+export default function AdminPanel({ token, onLogout }) {
+  const [users, setUsers] = useState([]);
+  const [editingUser, setEditingUser] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [salesReport, setSalesReport] = useState(null);
+
+  useEffect(() => {
+    if (!token) return;
+
+    let isCurrent = true;
+    setIsLoading(true);
+    fetch(`${apiUrl}/usuarios`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(readResponse)
+      .then((result) => {
+        if (isCurrent) {
+          setUsers(result);
+          setMessage(null);
+        }
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          if (error.message.includes('sesión') || error.message.includes('iniciar sesión')) {
+            endSession();
+          }
+          setMessage({ type: 'error', text: error.message });
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${apiUrl}/admin/pedidos`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setOrders)
+      .catch(() => setOrders([]));
+    fetch(`${apiUrl}/admin/reportes`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : null)
+      .then(setSalesReport)
+      .catch(() => setSalesReport(null));
+  }, [token]);
+
+  function endSession() {
+    onLogout();
+    setUsers([]);
+    setEditingUser(null);
+  }
+
+  async function updateUser(event) {
+    event.preventDefault();
+
+    const validationErrors = validateEditingUser(editingUser);
+    if (Object.keys(validationErrors).length > 0) {
+      setMessage({ type: 'error', text: 'Revisa los campos marcados antes de guardar.' });
+      return;
+    }
+
+    setIsLoading(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch(`${apiUrl}/usuarios/${editingUser.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          nombre: editingUser.nombre.trim(),
+          email: editingUser.email.trim(),
+          ...(editingUser.password ? { password: editingUser.password } : {}),
+        }),
+      });
+      const updatedUser = await readResponse(response);
+      setUsers((current) => current.map((user) => (
+        user.id === updatedUser.id ? updatedUser : user
+      )));
+      setEditingUser(null);
+      setMessage({ type: 'success', text: 'Los datos del usuario se actualizaron.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function deleteUser(user) {
+    if (!window.confirm(`¿Eliminar la cuenta de ${user.email}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    setIsLoading(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`${apiUrl}/usuarios/${user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await readResponse(response);
+      setUsers((current) => current.filter((item) => item.id !== user.id));
+      setMessage({ type: 'success', text: 'La cuenta se eliminó.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function updateOrderStatus(orderId, estado) {
+    try {
+      const response = await fetch(`${apiUrl}/admin/pedidos/${orderId}?estado=${encodeURIComponent(estado)}`, {
+        method: 'PATCH', headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('No se pudo actualizar el pedido.');
+      setOrders((current) => current.map((order) => order.id === orderId ? { ...order, estado } : order));
+      setMessage({ type: 'success', text: 'El estado del pedido se actualizó.' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+  }
+
+  async function deleteOrder(order) {
+    if (!window.confirm(`¿Eliminar el pedido ${order.numero}? Esta acción no se puede deshacer.`)) return;
+
+    try {
+      const response = await fetch(`${apiUrl}/admin/pedidos/${order.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('No se pudo eliminar el pedido.');
+      setOrders((current) => current.filter((item) => item.id !== order.id));
+      setMessage({ type: 'success', text: `El pedido ${order.numero} fue eliminado.` });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    }
+  }
+
+  const { domainRows, largestCount, lastId } = getDashboardData(users);
+  const editingErrors = editingUser ? validateEditingUser(editingUser) : {};
+
+  return (
+    <section className="admin-panel" id="administracion" aria-labelledby="admin-title">
+      <h2 id="admin-title">Panel de administración</h2>
+      <p className="admin-intro">
+        Administra las cuentas registradas. Solo el administrador puede ver o modificar estos datos.
+      </p>
+
+      {token && (
+        <>
+          <div className="admin-toolbar">
+            <p>{users.length} {users.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}</p>
+            <button className="admin-secondary-button" type="button" onClick={endSession}>
+              Cerrar sesión
+            </button>
+          </div>
+          {isLoading && <p role="status">Cargando…</p>}
+          {!isLoading && users.length === 0 && <p>No hay cuentas registradas.</p>}
+          {users.length > 0 && (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo electrónico</th>
+                    <th scope="col">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user) => (
+                    <tr key={user.id}>
+                      {editingUser?.id === user.id ? (
+                        <td colSpan="3">
+                          <form className="admin-edit-form" onSubmit={updateUser} noValidate>
+                            <label className="admin-edit-field">
+                              <span>Nombre</span>
+                              <input
+                                value={editingUser.nombre}
+                                onChange={(event) => setEditingUser((current) => ({
+                                  ...current,
+                                  nombre: event.target.value,
+                                }))}
+                                minLength="10"
+                                maxLength="25"
+                                aria-invalid={Boolean(editingErrors.nombre)}
+                                required
+                              />
+                              <span className="admin-edit-feedback">
+                                <span>{editingUser.nombre.length}/25</span>
+                                {editingErrors.nombre && <b>{editingErrors.nombre}</b>}
+                              </span>
+                            </label>
+
+                            <label className="admin-edit-field">
+                              <span>Correo electrónico</span>
+                              <input
+                                type="email"
+                                maxLength="254"
+                                value={editingUser.email}
+                                onChange={(event) => setEditingUser((current) => ({
+                                  ...current,
+                                  email: event.target.value,
+                                }))}
+                                aria-invalid={Boolean(editingErrors.email)}
+                                required
+                              />
+                              <span className="admin-edit-feedback">
+                                {editingErrors.email && <b>{editingErrors.email}</b>}
+                              </span>
+                            </label>
+
+                            <label className="admin-edit-field admin-edit-password">
+                              <span>Nueva contraseña <small>(opcional)</small></span>
+                              <input
+                                type="password"
+                                autoComplete="new-password"
+                                value={editingUser.password}
+                                onChange={(event) => setEditingUser((current) => ({
+                                  ...current,
+                                  password: event.target.value,
+                                }))}
+                                minLength="8"
+                                maxLength="72"
+                                aria-invalid={Boolean(editingErrors.password)}
+                              />
+                              <span className="admin-edit-feedback">
+                                {editingErrors.password && <b>{editingErrors.password}</b>}
+                              </span>
+                            </label>
+
+                            <div className="admin-actions">
+                              <button
+                                className="admin-secondary-button"
+                                type="submit"
+                                disabled={isLoading || Object.keys(editingErrors).length > 0}
+                              >
+                                Guardar
+                              </button>
+                              <button
+                                className="admin-secondary-button"
+                                type="button"
+                                onClick={() => setEditingUser(null)}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </form>
+                        </td>
+                      ) : (
+                        <>
+                          <td>{user.nombre}</td>
+                          <td>{user.email}</td>
+                          <td>
+                            <div className="admin-actions">
+                              <button
+                                className="admin-secondary-button"
+                                type="button"
+                                onClick={() => setEditingUser({ ...user, password: '' })}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                className="admin-danger-button"
+                                type="button"
+                                onClick={() => deleteUser(user)}
+                                disabled={isLoading}
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="admin-dashboard">
+            <div className="admin-dashboard-heading">
+              <div>
+                <span className="admin-kicker">Centro de control</span>
+                <h3>Resumen general</h3>
+              </div>
+              <span className="admin-status"><i /> Sistema activo</span>
+            </div>
+
+            <div className="admin-metrics">
+              <article className="admin-metric">
+                <span className="admin-metric-icon" aria-hidden="true">CU</span>
+                <div>
+                  <span className="admin-metric-label">Cuentas registradas</span>
+                  <strong className="admin-metric-value">{users.length}</strong>
+                </div>
+                <span className="admin-metric-trend">Activas</span>
+              </article>
+
+              <article className="admin-metric">
+                <span className="admin-metric-icon" aria-hidden="true">ID</span>
+                <div>
+                  <span className="admin-metric-label">Último identificador</span>
+                  <strong className="admin-metric-value">#{lastId || 0}</strong>
+                </div>
+              </article>
+
+              <article className="admin-metric">
+                <span className="admin-metric-icon" aria-hidden="true">EM</span>
+                <div>
+                  <span className="admin-metric-label">Dominios registrados</span>
+                  <strong className="admin-metric-value">{domainRows.length}</strong>
+                </div>
+              </article>
+            </div>
+
+            <div className="admin-insights">
+              <section className="admin-chart-card" aria-label="Distribución por dominio">
+                <div className="admin-card-heading">
+                  <div>
+                    <span className="admin-kicker">Analítica</span>
+                    <h4>Usuarios por dominio</h4>
+                  </div>
+                  <span className="admin-chart-total">{users.length} total</span>
+                </div>
+
+                <div className="admin-domain-chart">
+                  {domainRows.length === 0 && <p className="admin-empty-chart">Aún no hay datos registrados.</p>}
+                  {domainRows.map(([domain, count]) => (
+                    <div className="admin-domain-row" key={domain}>
+                      <div className="admin-domain-meta">
+                        <span>{domain}</span>
+                        <strong>{count}</strong>
+                      </div>
+                      <div className="admin-domain-track">
+                        <div
+                          className="admin-domain-bar"
+                          style={{ width: `${Math.max((count / largestCount) * 100, 8)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="admin-recent-card" aria-label="Cuentas recientes">
+                <div className="admin-card-heading">
+                  <div>
+                    <span className="admin-kicker">Actividad</span>
+                    <h4>Cuentas recientes</h4>
+                  </div>
+                </div>
+
+                <div className="admin-recent-list">
+                  {[...users].reverse().slice(0, 4).map((user) => (
+                    <div className="admin-recent-item" key={user.id}>
+                      <span className="admin-avatar">{getInitials(user.nombre)}</span>
+                      <div>
+                        <strong>{user.nombre}</strong>
+                        <span>{user.email}</span>
+                      </div>
+                      <span className="admin-user-id">#{user.id}</span>
+                    </div>
+                  ))}
+                  {users.length === 0 && <p className="admin-empty-chart">No hay cuentas recientes.</p>}
+                </div>
+              </section>
+            </div>
+
+            <div className="admin-commerce-orders">
+              <div className="admin-card-heading">
+                <div><span className="admin-kicker">Comercio</span><h4>Pedidos y ventas</h4></div>
+                {salesReport && <span className="admin-chart-total">{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(salesReport.total_vendido)}</span>}
+              </div>
+              <label className="admin-order-search"><span>Buscar pedido o cliente</span><input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Número, nombre o correo" /></label>
+              <div className="admin-order-list">
+                {orders.filter((order) => `${order.numero} ${order.cliente} ${order.email}`.toLowerCase().includes(orderSearch.toLowerCase())).map((order) => (
+                  <article key={order.id}>
+                    <div><strong>{order.numero}</strong><span>{order.cliente} · {order.email}</span></div>
+                    <b>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(order.total)}</b>
+                    <div><small>Pago: {order.estado_pago}</small><select value={order.estado} onChange={(event) => updateOrderStatus(order.id, event.target.value)}><option>Pendiente</option><option>Pagado</option><option>Procesando</option><option>Enviado</option><option>Entregado</option><option>Cancelado</option></select><button className="admin-delete-order-button" type="button" onClick={() => deleteOrder(order)}>Eliminar pedido</button></div>
+                  </article>
+                ))}
+                {orders.length === 0 && <p>No hay pedidos registrados.</p>}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+      {message && (
+        <p className={`form-message ${message.type}`} role="status">
+          {message.text}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,125 @@
+/* Global premium scrollbar styling */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #ef1515 #0b0b0b;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+  border-left: 1px solid #242424;
+  background: #0b0b0b;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+  min-height: 42px;
+  border: 2px solid #0b0b0b;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, #ff3030 0%, #ef1515 55%, #a50808 100%);
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(180deg, #ff4a4a 0%, #ef1515 60%, #c50a0a 100%);
+}
+
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active,
+*::-webkit-scrollbar-thumb:active {
+  background: #d80e0e;
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+  background: #0b0b0b;
+}
+
+/* Internal panels, chat, modals and table containers */
+.chatbot-messages,
+.chatbot-options,
+.chatbot-window,
+.register-modal,
+.product-detail,
+.product-detail-info,
+.service-detail,
+.wompi-modal,
+.admin-table-wrap,
+.admin-order-list,
+.sidebar nav,
+.vehicle-gallery,
+.commerce-page,
+.checkout-page,
+.user-panel,
+.about-page {
+  scrollbar-width: thin;
+  scrollbar-color: #ef1515 #111111;
+}
+
+.chatbot-messages::-webkit-scrollbar,
+.chatbot-options::-webkit-scrollbar,
+.chatbot-window::-webkit-scrollbar,
+.register-modal::-webkit-scrollbar,
+.product-detail::-webkit-scrollbar,
+.product-detail-info::-webkit-scrollbar,
+.service-detail::-webkit-scrollbar,
+.wompi-modal::-webkit-scrollbar,
+.admin-table-wrap::-webkit-scrollbar,
+.admin-order-list::-webkit-scrollbar,
+.sidebar nav::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.chatbot-messages::-webkit-scrollbar-track,
+.chatbot-options::-webkit-scrollbar-track,
+.chatbot-window::-webkit-scrollbar-track,
+.register-modal::-webkit-scrollbar-track,
+.product-detail::-webkit-scrollbar-track,
+.product-detail-info::-webkit-scrollbar-track,
+.service-detail::-webkit-scrollbar-track,
+.wompi-modal::-webkit-scrollbar-track,
+.admin-table-wrap::-webkit-scrollbar-track,
+.admin-order-list::-webkit-scrollbar-track,
+.sidebar nav::-webkit-scrollbar-track {
+  border: 0;
+  background: #111111;
+}
+
+.chatbot-messages::-webkit-scrollbar-thumb,
+.chatbot-options::-webkit-scrollbar-thumb,
+.chatbot-window::-webkit-scrollbar-thumb,
+.register-modal::-webkit-scrollbar-thumb,
+.product-detail::-webkit-scrollbar-thumb,
+.product-detail-info::-webkit-scrollbar-thumb,
+.service-detail::-webkit-scrollbar-thumb,
+.wompi-modal::-webkit-scrollbar-thumb,
+.admin-table-wrap::-webkit-scrollbar-thumb,
+.admin-order-list::-webkit-scrollbar-thumb,
+.sidebar nav::-webkit-scrollbar-thumb {
+  border: 2px solid #111111;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ef1515, #9b0808);
+}
+
+.chatbot-options::-webkit-scrollbar,
+.sidebar nav::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}

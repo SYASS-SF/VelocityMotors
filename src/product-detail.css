@@ -1,0 +1,216 @@
+/* Isolated product detail modal styles */
+.product-detail {
+  position: relative;
+  width: min(920px, calc(100vw - 32px));
+  max-height: 88vh;
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  overflow: hidden;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgb(239 21 21 / 7%), transparent 30%),
+    #111;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 82%);
+}
+
+.product-detail > img {
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+  display: block;
+  object-fit: cover;
+  border-right: 2px solid #ef1515;
+}
+
+.product-detail-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 34px;
+  overflow-y: auto;
+}
+
+.product-detail-info h2 {
+  margin: 5px 0 12px;
+  color: #fff;
+  font-family: 'Oswald', Impact, sans-serif;
+  font-size: clamp(27px, 3vw, 38px);
+  font-weight: 500;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.product-detail-info > p:not(.commerce-category):not(.availability) {
+  margin: 0 0 16px;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.product-detail-info > strong {
+  display: block;
+  margin: 2px 0 14px;
+  color: #ef1515;
+  font-family: 'Oswald', Impact, sans-serif;
+  font-size: 31px;
+  font-weight: 500;
+}
+
+.product-detail-info ul {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 13px 13px 13px 31px;
+  border: 1px solid #303030;
+  border-radius: 6px;
+  background: #0d0d0d;
+  color: #bbb;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.product-detail-info ul li::marker {
+  color: #ef1515;
+}
+
+.product-detail-info .availability {
+  display: flex;
+  align-items: center;
+  margin: 0 0 10px;
+  color: #aaa;
+  font-size: 11px;
+}
+
+.product-detail-info .availability i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #4db86b;
+  box-shadow: 0 0 9px rgb(77 184 107 / 45%);
+}
+
+.product-detail-info .quantity-row {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 14px;
+  padding: 6px 0;
+  border-top: 1px solid #292929;
+  border-bottom: 1px solid #292929;
+}
+
+.product-detail-info .quantity-row > span {
+  color: #aaa;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.product-detail-info .quantity-row > div {
+  display: grid;
+  grid-template-columns: 38px 42px 38px;
+  align-items: center;
+}
+
+.product-detail-info .quantity-row button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #3a3a3a;
+  background: #171717;
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.product-detail-info .quantity-row button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.product-detail-info .quantity-row button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.product-detail-info .quantity-row b {
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-top: 1px solid #3a3a3a;
+  border-bottom: 1px solid #3a3a3a;
+  background: #090909;
+  color: #fff;
+  font-size: 12px;
+}
+
+.product-detail-info .detail-add {
+  width: 100%;
+  min-height: 48px;
+  margin-top: auto;
+}
+
+.product-detail .modal-close {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  top: 12px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #444;
+  border-radius: 50%;
+  background: rgb(12 12 12 / 92%);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  transition: 180ms ease;
+}
+
+.product-detail .modal-close:hover {
+  border-color: #ef1515;
+  background: #ef1515;
+}
+
+@media (max-width: 900px) {
+  .product-detail {
+    width: min(680px, calc(100vw - 24px));
+    max-height: 92vh;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .product-detail > img {
+    height: 300px;
+    min-height: 300px;
+    border-right: 0;
+    border-bottom: 2px solid #ef1515;
+  }
+
+  .product-detail-info {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 560px) {
+  .product-detail {
+    width: calc(100vw - 16px);
+  }
+
+  .product-detail > img {
+    height: 220px;
+    min-height: 220px;
+  }
+
+  .product-detail-info {
+    padding: 20px 16px;
+  }
+
+  .product-detail-info h2 {
+    font-size: 24px;
+  }
+}
