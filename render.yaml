@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mini-proyecto-react-api
+    name: velocity-motors-api
     runtime: python
     plan: free
     region: virginia
@@ -19,20 +19,38 @@ services:
       - key: SECRET_KEY
         sync: false
       - key: CORS_ORIGINS
-        value: https://mini-proyecto-react-web.onrender.com
-      - key: WOMPI_SANDBOX_URL
-        value: https://checkout.wompi.co/p/
+        value: https://velocity-motors-web.onrender.com
+      - key: FRONTEND_URL
+        value: https://velocity-motors-web.onrender.com
       - key: WOMPI_PUBLIC_KEY
         sync: false
       - key: WOMPI_PRIVATE_KEY
         sync: false
+      - key: WOMPI_EVENTS_KEY
+        sync: false
+      - key: WOMPI_SANDBOX_URL
+        value: https://checkout.wompi.co/p/
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        value: Velocity Motors <noreply@velocitymotors.com>
 
   - type: web
-    name: mini-proyecto-react-web
+    name: velocity-motors-web
     runtime: static
     branch: main
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        value: https://mini-proyecto-react-api.onrender.com
+        value: https://velocity-motors-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
