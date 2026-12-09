@@ -129,8 +129,12 @@ export default function App() {
         {location.pathname === '/quienes-somos' && <WhoWeAre />}
         {location.pathname === '/contacto' && <Contact />}
       </main>
-      <Footer />
-      <ChatBot />
+      {!(role === 'admin' && section === '#administracion') && (
+        <>
+          <Footer />
+          <ChatBot />
+        </>
+      )}
     </div>
   );
 }

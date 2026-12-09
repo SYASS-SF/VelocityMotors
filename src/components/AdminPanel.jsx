@@ -73,6 +73,7 @@ export default function AdminPanel({ token, onLogout }) {
   const [orders, setOrders] = useState([]);
   const [orderSearch, setOrderSearch] = useState('');
   const [salesReport, setSalesReport] = useState(null);
+  const [activeAdminSection, setActiveAdminSection] = useState('resumen');
 
   useEffect(() => {
     if (!token) return;
@@ -215,19 +216,36 @@ export default function AdminPanel({ token, onLogout }) {
   const editingErrors = editingUser ? validateEditingUser(editingUser) : {};
 
   return (
-    <section className="admin-panel" id="administracion" aria-labelledby="admin-title">
+    <section className={`admin-panel admin-active-${activeAdminSection}`} id="administracion" aria-labelledby="admin-title">
       <h2 id="admin-title">Panel de administración</h2>
       <p className="admin-intro">
         Administra las cuentas registradas. Solo el administrador puede ver o modificar estos datos.
       </p>
 
       {token && (
+        <aside className="admin-left-sidebar" aria-label="Secciones del panel">
+          <div className="admin-sidebar-brand"><span>VM</span><div><strong>Velocity</strong><small>Administración</small></div></div>
+          <nav>
+            <button type="button" className={activeAdminSection === 'resumen' ? 'active' : ''} onClick={() => setActiveAdminSection('resumen')}><span>01</span>Resumen general</button>
+            <button type="button" className={activeAdminSection === 'usuarios' ? 'active' : ''} onClick={() => setActiveAdminSection('usuarios')}><span>02</span>Usuarios</button>
+            <button type="button" className={activeAdminSection === 'pedidos' ? 'active' : ''} onClick={() => setActiveAdminSection('pedidos')}><span>03</span>Pedidos y ventas</button>
+          </nav>
+          <div className="admin-sidebar-actions">
+            <button type="button" className="admin-sidebar-site" onClick={() => { window.location.hash = '#inicio'; }}>Ir a la página web</button>
+            <button type="button" className="admin-sidebar-logout" onClick={endSession}>Cerrar sesión</button>
+          </div>
+        </aside>
+      )}
+
+      {token && (
         <>
           <div className="admin-toolbar">
-            <p>{users.length} {users.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}</p>
-            <button className="admin-secondary-button" type="button" onClick={endSession}>
-              Cerrar sesión
-            </button>
+            <div className="admin-toolbar-info">
+              <p>{users.length} {users.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}</p>
+            </div>
+            <div className="admin-toolbar-actions">
+              <span className="admin-toolbar-count-label">Vista de usuarios</span>
+            </div>
           </div>
           {isLoading && <p role="status">Cargando…</p>}
           {!isLoading && users.length === 0 && <p>No hay cuentas registradas.</p>}
@@ -353,13 +371,19 @@ export default function AdminPanel({ token, onLogout }) {
             </div>
           )}
           <div className="admin-dashboard">
-            <div className="admin-dashboard-heading">
-              <div>
-                <span className="admin-kicker">Centro de control</span>
-                <h3>Resumen general</h3>
-              </div>
-              <span className="admin-status"><i /> Sistema activo</span>
-            </div>
+            {token && (
+              <header className="admin-section-header">
+                <div>
+                  <p className="admin-kicker">
+                    {activeAdminSection === 'resumen' ? 'Centro de control' : activeAdminSection === 'usuarios' ? 'Gestión de cuentas' : 'Comercio'}
+                  </p>
+                  <h1>
+                    {activeAdminSection === 'resumen' ? 'Resumen general' : activeAdminSection === 'usuarios' ? 'Usuarios registrados' : 'Pedidos y ventas'}
+                  </h1>
+                </div>
+                <span className="admin-status"><i /> Sistema activo</span>
+              </header>
+            )}
 
             <div className="admin-metrics">
               <article className="admin-metric">

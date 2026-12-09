@@ -10,6 +10,7 @@ import './about.css';
 import './product-detail.css';
 import './scrollbars.css';
 import './admin-orders.css';
+import './admin-dashboard.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
