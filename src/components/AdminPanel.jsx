@@ -73,6 +73,10 @@ export default function AdminPanel({ token, onLogout }) {
   const [orders, setOrders] = useState([]);
   const [orderSearch, setOrderSearch] = useState('');
   const [salesReport, setSalesReport] = useState(null);
+  const [catalogProducts, setCatalogProducts] = useState([]);
+  const [catalogServices, setCatalogServices] = useState([]);
+  const [productForm, setProductForm] = useState({ nombre: '', descripcion: '', categoria: '', precio: '', stock: '', imagen: '' });
+  const [serviceForm, setServiceForm] = useState({ nombre: '', descripcion: '', categoria: '', precio: '', condiciones: '' });
   const [activeAdminSection, setActiveAdminSection] = useState('resumen');
 
   useEffect(() => {
@@ -117,6 +121,22 @@ export default function AdminPanel({ token, onLogout }) {
       .then((response) => response.ok ? response.json() : null)
       .then(setSalesReport)
       .catch(() => setSalesReport(null));
+    fetch(`${apiUrl}/admin/productos`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setCatalogProducts)
+      .catch(() => setCatalogProducts([]));
+    fetch(`${apiUrl}/admin/servicios`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setCatalogServices)
+      .catch(() => setCatalogServices([]));
+    fetch(`${apiUrl}/productos`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setCatalogProducts)
+      .catch(() => setCatalogProducts([]));
+    fetch(`${apiUrl}/servicios`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setCatalogServices)
+      .catch(() => setCatalogServices([]));
   }, [token]);
 
   function endSession() {
@@ -212,6 +232,58 @@ export default function AdminPanel({ token, onLogout }) {
     }
   }
 
+  async function createProduct(event) {
+    event.preventDefault();
+    try {
+      const response = await fetch(`${apiUrl}/productos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ nombre: productForm.nombre, descripcion: productForm.descripcion, categoria: productForm.categoria, precio: Number(productForm.precio), stock: Number(productForm.stock), imagen: productForm.imagen || null }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || 'No se pudo agregar el producto.');
+      setCatalogProducts((current) => [...current, { id: result.id, nombre: result.nombre, descripcion: productForm.descripcion, categoria: productForm.categoria, precio: Number(productForm.precio), stock: Number(productForm.stock), imagen: productForm.imagen || null }]);
+      setProductForm({ nombre: '', descripcion: '', categoria: '', precio: '', stock: '', imagen: '' });
+      setMessage({ type: 'success', text: 'Producto agregado correctamente.' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+  }
+
+  async function deleteProduct(product) {
+    if (!window.confirm(`¿Desactivar el producto ${product.nombre}?`)) return;
+    try {
+      const response = await fetch(`${apiUrl}/productos/${product.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error('No se pudo desactivar el producto.');
+      setCatalogProducts((current) => current.filter((item) => item.id !== product.id));
+      setMessage({ type: 'success', text: 'Producto desactivado correctamente.' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+  }
+
+  async function createService(event) {
+    event.preventDefault();
+    try {
+      const response = await fetch(`${apiUrl}/servicios`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ nombre: serviceForm.nombre, descripcion: serviceForm.descripcion, categoria: serviceForm.categoria, precio: Number(serviceForm.precio), condiciones: serviceForm.condiciones }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || 'No se pudo agregar el servicio.');
+      setCatalogServices((current) => [...current, { id: result.id, nombre: result.nombre, descripcion: serviceForm.descripcion, categoria: serviceForm.categoria, precio: Number(serviceForm.precio), condiciones: serviceForm.condiciones }]);
+      setServiceForm({ nombre: '', descripcion: '', categoria: '', precio: '', condiciones: '' });
+      setMessage({ type: 'success', text: 'Servicio agregado correctamente.' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+  }
+
+  async function deleteService(service) {
+    if (!window.confirm(`¿Desactivar el servicio ${service.nombre}?`)) return;
+    try {
+      const response = await fetch(`${apiUrl}/servicios/${service.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error('No se pudo desactivar el servicio.');
+      setCatalogServices((current) => current.filter((item) => item.id !== service.id));
+      setMessage({ type: 'success', text: 'Servicio desactivado correctamente.' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+  }
+
   const { domainRows, largestCount, lastId } = getDashboardData(users);
   const editingErrors = editingUser ? validateEditingUser(editingUser) : {};
 
@@ -229,6 +301,8 @@ export default function AdminPanel({ token, onLogout }) {
             <button type="button" className={activeAdminSection === 'resumen' ? 'active' : ''} onClick={() => setActiveAdminSection('resumen')}><span>01</span>Resumen general</button>
             <button type="button" className={activeAdminSection === 'usuarios' ? 'active' : ''} onClick={() => setActiveAdminSection('usuarios')}><span>02</span>Usuarios</button>
             <button type="button" className={activeAdminSection === 'pedidos' ? 'active' : ''} onClick={() => setActiveAdminSection('pedidos')}><span>03</span>Pedidos y ventas</button>
+            <button type="button" className={activeAdminSection === 'productos' ? 'active' : ''} onClick={() => setActiveAdminSection('productos')}><span>04</span>Productos</button>
+            <button type="button" className={activeAdminSection === 'servicios' ? 'active' : ''} onClick={() => setActiveAdminSection('servicios')}><span>05</span>Servicios</button>
           </nav>
           <div className="admin-sidebar-actions">
             <button type="button" className="admin-sidebar-site" onClick={() => { window.location.hash = '#inicio'; }}>Ir a la página web</button>
@@ -495,6 +569,52 @@ export default function AdminPanel({ token, onLogout }) {
             </div>
           </div>
         </>
+      )}
+      {activeAdminSection === 'productos' && token && (
+        <div className="admin-catalog-manager">
+          <header className="admin-section-header"><div><p className="admin-kicker">Catálogo</p><h1>Productos</h1></div><span className="admin-status"><i /> Sistema activo</span></header>
+          <form className="admin-catalog-form" onSubmit={createProduct}>
+            <h2>Agregar producto</h2>
+            <div className="admin-catalog-fields">
+              <label>Nombre<input value={productForm.nombre} onChange={(e) => setProductForm((current) => ({ ...current, nombre: e.target.value }))} required maxLength="120" /></label>
+              <label>Categoría<input value={productForm.categoria} onChange={(e) => setProductForm((current) => ({ ...current, categoria: e.target.value }))} required maxLength="80" /></label>
+              <label>Precio<input type="number" min="1" value={productForm.precio} onChange={(e) => setProductForm((current) => ({ ...current, precio: e.target.value }))} required /></label>
+              <label>Stock<input type="number" min="0" value={productForm.stock} onChange={(e) => setProductForm((current) => ({ ...current, stock: e.target.value }))} required /></label>
+              <label>Imagen (URL)<input value={productForm.imagen} onChange={(e) => setProductForm((current) => ({ ...current, imagen: e.target.value }))} placeholder="https://..." /></label>
+              <label className="admin-catalog-description">Descripción<textarea value={productForm.descripcion} onChange={(e) => setProductForm((current) => ({ ...current, descripcion: e.target.value }))} required /></label>
+            </div>
+            <button className="admin-primary-button" type="submit">Agregar producto</button>
+          </form>
+          <div className="admin-catalog-list">
+            {catalogProducts.map((product) => (
+              <article key={product.id}><img src={product.imagen || '/vite.svg'} alt="" /><div><span>{product.categoria}</span><strong>{product.nombre}</strong><small>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(product.precio)} · {product.stock} disponibles</small></div><button type="button" onClick={() => deleteProduct(product)}>Desactivar</button></article>
+            ))}
+            {catalogProducts.length === 0 && <p>No hay productos registrados.</p>}
+          </div>
+        </div>
+      )}
+
+      {activeAdminSection === 'servicios' && token && (
+        <div className="admin-catalog-manager">
+          <header className="admin-section-header"><div><p className="admin-kicker">Catálogo</p><h1>Servicios</h1></div><span className="admin-status"><i /> Sistema activo</span></header>
+          <form className="admin-catalog-form" onSubmit={createService}>
+            <h2>Agregar servicio</h2>
+            <div className="admin-catalog-fields">
+              <label>Nombre<input value={serviceForm.nombre} onChange={(e) => setServiceForm((current) => ({ ...current, nombre: e.target.value }))} required maxLength="120" /></label>
+              <label>Categoría<input value={serviceForm.categoria} onChange={(e) => setServiceForm((current) => ({ ...current, categoria: e.target.value }))} required maxLength="80" /></label>
+              <label>Precio<input type="number" min="1" value={serviceForm.precio} onChange={(e) => setServiceForm((current) => ({ ...current, precio: e.target.value }))} required /></label>
+              <label>Condiciones<input value={serviceForm.condiciones} onChange={(e) => setServiceForm((current) => ({ ...current, condiciones: e.target.value }))} /></label>
+              <label className="admin-catalog-description">Descripción<textarea value={serviceForm.descripcion} onChange={(e) => setServiceForm((current) => ({ ...current, descripcion: e.target.value }))} required /></label>
+            </div>
+            <button className="admin-primary-button" type="submit">Agregar servicio</button>
+          </form>
+          <div className="admin-catalog-list">
+            {catalogServices.map((service) => (
+              <article key={service.id}><div><span>{service.categoria}</span><strong>{service.nombre}</strong><small>{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(service.precio)}</small></div><button type="button" onClick={() => deleteService(service)}>Desactivar</button></article>
+            ))}
+            {catalogServices.length === 0 && <p>No hay servicios registrados.</p>}
+          </div>
+        </div>
       )}
       {message && (
         <p className={`form-message ${message.type}`} role="status">

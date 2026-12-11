@@ -227,3 +227,34 @@ def consulta_chatbot(pregunta: dict):
     else:
         respuesta = "No comprendí la consulta. Pregunta por productos, servicios, pagos, horarios o pedidos."
     return {"respuesta": respuesta}
+
+
+@router.post("/servicios", dependencies=[Depends(get_current_admin)])
+def crear_servicio(datos: ServicioEntrada, db: Session = Depends(get_db)):
+    item = Servicio(**datos.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return {"id": item.id, "nombre": item.nombre, "precio": _decimal(item.precio)}
+
+
+@router.patch("/servicios/{servicio_id}", dependencies=[Depends(get_current_admin)])
+def actualizar_servicio(servicio_id: int, datos: ServicioEntrada, db: Session = Depends(get_db)):
+    item = db.get(Servicio, servicio_id)
+    if item is None:
+        raise HTTPException(404, "Servicio no encontrado.")
+    for campo, valor in datos.model_dump(exclude_unset=True).items():
+        setattr(item, campo, valor)
+    db.commit()
+    db.refresh(item)
+    return {"id": item.id, "nombre": item.nombre, "precio": _decimal(item.precio)}
+
+
+@router.delete("/servicios/{servicio_id}", dependencies=[Depends(get_current_admin)])
+def eliminar_servicio(servicio_id: int, db: Session = Depends(get_db)):
+    item = db.get(Servicio, servicio_id)
+    if item is None:
+        raise HTTPException(404, "Servicio no encontrado.")
+    item.activo = False
+    db.commit()
+    return {"mensaje": "Servicio desactivado."}

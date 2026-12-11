@@ -30,7 +30,7 @@
   width: min(370px, calc(100vw - 32px));
   height: min(560px, calc(100vh - 150px));
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto auto 1fr auto auto;
   overflow: hidden;
   border: 1px solid #3a3a3a;
   border-radius: 10px;
@@ -85,4 +85,26 @@
   .whatsapp-float { left: 12px; bottom: 12px; }
   .chatbot-toggle { width: 54px; height: 54px; }
   .chatbot-window { right: 0; bottom: 66px; width: calc(100vw - 24px); height: min(520px, calc(100vh - 130px)); }
+}
+
+.chatbot-context {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-bottom: 1px solid #292929;
+  background: #0d0d0d;
+  color: #777;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.chatbot-context span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef1515;
+  box-shadow: 0 0 8px rgb(239 21 21 / 55%);
 }
